@@ -970,7 +970,13 @@ impl Processor {
 
         // Type the converted text using keycodes.
         for ch in new_word.chars() {
-            if let Some((kc, shifted)) = self.layout_set.char_to_keycode(ch, &layout_for_typing) {
+            // Space is independent of the layout and absent from the character maps.
+            let key = if ch == ' ' {
+                Some((KEY_SPACE, false))
+            } else {
+                self.layout_set.char_to_keycode(ch, &layout_for_typing)
+            };
+            if let Some((kc, shifted)) = key {
                 if shifted {
                     actions.push(inject(KEY_LEFTSHIFT, 1, 5));
                 }

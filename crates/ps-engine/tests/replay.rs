@@ -420,6 +420,36 @@ fn double_shift_converts_last_word_back() {
 }
 
 #[test]
+fn manual_conversion_retypes_spaces_in_both_modes() {
+    for only_last_word in [false, true] {
+        let td = temp_dir();
+        let mut config = default_config();
+        config.trigger_space = false;
+        config.manual_only_last_word = only_last_word;
+        let mut proc = make_processor(&td, config);
+        let mut now = 100.0;
+
+        type_string(&mut proc, "ghbdtn", &mut now);
+        press_space(&mut proc, &mut now);
+        type_string(&mut proc, "vbh", &mut now);
+        press_space(&mut proc, &mut now);
+        press_space(&mut proc, &mut now);
+
+        let actions = double_shift(&mut proc, &mut now);
+        let keys = injects(&actions);
+        assert_eq!(backspace_presses(&actions), 12);
+        assert_eq!(count_inject(&actions, KEY_SPACE, 1), 3);
+        assert_eq!(count_inject(&actions, KEY_SPACE, 0), 3);
+        assert!(keys.ends_with(&[
+            (KEY_SPACE, 1),
+            (KEY_SPACE, 0),
+            (KEY_SPACE, 1),
+            (KEY_SPACE, 0)
+        ]));
+    }
+}
+
+#[test]
 fn pause_break_converts_last_word_and_is_swallowed() {
     let td = temp_dir();
     let mut config = default_config();

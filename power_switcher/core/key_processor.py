@@ -690,7 +690,12 @@ class KeyProcessor:
 
             # Type the converted text using keycodes
             for char in new_word:
-                res = self.layout_set.char_to_keycode(char, layout_for_typing)
+                # Space is absent from the character maps.
+                res = (
+                    (e.KEY_SPACE, False)
+                    if char == " "
+                    else self.layout_set.char_to_keycode(char, layout_for_typing)
+                )
                 if res:
                     kc, shifted = res
                     if shifted:
