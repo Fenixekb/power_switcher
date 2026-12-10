@@ -37,20 +37,24 @@ impl ExceptionsTab {
             .placeholder_text("code, firefox, org.gnome.Terminal …")
             .hexpand(true)
             .build();
-        let mode = gtk::DropDown::from_strings(&MODES);
-        let apply = gtk::Button::with_label("Add / update");
+        let mode = gtk::DropDown::from_strings(&[
+            "Выключено",
+            "Мягкий режим",
+            "По умолчанию (убрать исключение)",
+        ]);
+        let apply = gtk::Button::with_label("Добавить или обновить");
         apply.add_css_class("suggested-action");
         let apply_row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         apply_row.set_halign(gtk::Align::Start);
         apply_row.append(&apply);
-        ui::row(&form, 0, "Application", &app);
-        ui::row(&form, 1, "Mode", &mode);
+        ui::row(&form, 0, "Приложение", &app);
+        ui::row(&form, 1, "Режим", &mode);
         ui::row_full(&form, 2, &apply_row);
         root.append(&form);
 
         let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let remove = gtk::Button::with_label("Remove selected");
-        let refresh = gtk::Button::with_label("Refresh");
+        let remove = gtk::Button::with_label("Удалить выбранное");
+        let refresh = gtk::Button::with_label("Обновить");
         let count = gtk::Label::new(None);
         count.set_opacity(0.6);
         toolbar.append(&remove);
@@ -123,7 +127,7 @@ impl ExceptionsTab {
     fn apply(&self) {
         let name = self.app.text().trim().to_string();
         if name.is_empty() {
-            self.message.set_text("An application name is required.");
+            self.message.set_text("Введите имя приложения.");
             return;
         }
         let mode_index = self.mode.selected() as usize;
@@ -131,7 +135,7 @@ impl ExceptionsTab {
             0 | 1 => self.store.borrow_mut().add(&name, MODES[mode_index]),
             2 => self.store.borrow_mut().remove(&name).map(|_| ()),
             _ => {
-                self.message.set_text("Choose a mode first.");
+                self.message.set_text("Выберите режим.");
                 return;
             }
         };
@@ -141,13 +145,15 @@ impl ExceptionsTab {
                 self.app.set_text("");
                 self.refresh();
             }
-            Err(err) => self.message.set_text(&format!("Could not save: {err}")),
+            Err(err) => self
+                .message
+                .set_text(&format!("Не удалось сохранить: {err}")),
         }
     }
 
     fn remove_selected(&self) {
         let Some(row) = self.list.selected_row() else {
-            self.message.set_text("Select an application to remove.");
+            self.message.set_text("Выберите приложение для удаления.");
             return;
         };
         let index = row.index() as usize;
@@ -165,7 +171,9 @@ impl ExceptionsTab {
                 self.message.set_text("");
                 self.refresh();
             }
-            Err(err) => self.message.set_text(&format!("Could not save: {err}")),
+            Err(err) => self
+                .message
+                .set_text(&format!("Не удалось сохранить: {err}")),
         }
     }
 
@@ -174,19 +182,21 @@ impl ExceptionsTab {
             self.list.remove(&row);
         }
         let store = self.store.borrow();
-        self.count
-            .set_text(&format!("{} exception(s)", store.len()));
+        self.count.set_text(&format!("Исключений: {}", store.len()));
         if store.is_empty() {
-            self.list.append(&ui::placeholder(
-                "No per-app exceptions — auto-detect is active everywhere.",
-            ));
+            self.list
+                .append(&ui::placeholder("Исключений для приложений пока нет."));
             return;
         }
         for (name, mode) in store.all() {
             self.list.append(&ui::list_row(&format!(
                 "<b>{}</b>   →   {}",
                 ui::esc(&name),
-                ui::esc(&mode)
+                ui::esc(match mode.as_str() {
+                    "off" => "Выключено",
+                    "soft" => "Мягкий режим",
+                    _ => &mode,
+                })
             )));
         }
     }

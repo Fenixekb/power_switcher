@@ -30,16 +30,16 @@ impl GuiState {
         let config = Config::load(&config_path)?;
         let snippets_path = config
             .resolve_path("snippets", "snippets.json")
-            .ok_or("cannot resolve snippets path")?;
+            .ok_or("Не удалось определить путь к сниппетам")?;
         let exceptions_path = config
             .resolve_path("exceptions", "exceptions.json")
-            .ok_or("cannot resolve exceptions path")?;
+            .ok_or("Не удалось определить путь к исключениям")?;
         let words_path = config
             .resolve_path("words", "words.json")
-            .ok_or("cannot resolve words path")?;
+            .ok_or("Не удалось определить путь к словарю")?;
         let stats_path = config
             .resolve_path("stats", "stats.json")
-            .ok_or("cannot resolve stats path")?;
+            .ok_or("Не удалось определить путь к статистике")?;
         Ok(Self {
             config_path,
             config,
@@ -75,7 +75,7 @@ pub fn parse_layouts(raw: &str) -> Result<Vec<String>, String> {
         }
         if !SUPPORTED_LAYOUTS.contains(&id.as_str()) {
             return Err(format!(
-                "Unsupported layout \"{id}\". Supported layouts: {}",
+                "Раскладка «{id}» не поддерживается. Доступны: {}",
                 SUPPORTED_LAYOUTS.join(", ")
             ));
         }
@@ -84,7 +84,7 @@ pub fn parse_layouts(raw: &str) -> Result<Vec<String>, String> {
         }
     }
     if layouts.is_empty() {
-        return Err("At least one layout is required.".to_string());
+        return Err("Укажите хотя бы одну раскладку.".to_string());
     }
     Ok(layouts)
 }
@@ -107,8 +107,10 @@ mod tests {
 
     #[test]
     fn layouts_reject_unknown_and_empty_input() {
-        assert!(parse_layouts("en, xx").unwrap_err().contains("Unsupported"));
-        assert!(parse_layouts(" , ").unwrap_err().contains("At least one"));
+        assert!(parse_layouts("en, xx")
+            .unwrap_err()
+            .contains("не поддерживается"));
+        assert!(parse_layouts(" , ").unwrap_err().contains("хотя бы одну"));
     }
 
     #[test]

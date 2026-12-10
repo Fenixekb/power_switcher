@@ -32,13 +32,13 @@ pub struct StatusTab {
 
 /// Counter captions, in display order (paired with the value labels).
 const COUNTERS: [&str; 7] = [
-    "Automatic conversions",
-    "Manual conversions",
-    "Total conversions",
-    "Snippet expansions",
-    "Undos",
-    "Characters retyped",
-    "Tracking for",
+    "Автоматические исправления",
+    "Ручные исправления",
+    "Всего исправлений",
+    "Подстановки сниппетов",
+    "Отмены",
+    "Перенабрано символов",
+    "Период учёта",
 ];
 
 fn output(cmd: &str, args: &[&str]) -> Option<String> {
@@ -56,7 +56,7 @@ fn output(cmd: &str, args: &[&str]) -> Option<String> {
 fn daemon_state() -> String {
     if let Some(state) = output("systemctl", &["--user", "is-active", UNIT_NAME]) {
         if state == "active" {
-            return "running (systemd unit power_switcher.service)".to_string();
+            return "запущена (power_switcher.service)".to_string();
         }
     }
     for pattern in [
@@ -66,11 +66,11 @@ fn daemon_state() -> String {
     ] {
         if let Some(procs) = output("pgrep", &["-af", pattern]) {
             if let Some(first) = procs.lines().next() {
-                return format!("running (not under systemd): {first}");
+                return format!("запущена вне systemd: {first}");
             }
         }
     }
-    "not running".to_string()
+    "не запущена".to_string()
 }
 
 /// Is the user unit installed (`systemctl --user cat` succeeds)?
@@ -150,7 +150,7 @@ fn systemd_path(path: &str) -> String {
 fn current_layout() -> String {
     match output("g3kb-switch", &["-p"]) {
         Some(id) if !id.is_empty() => format!("{id} (g3kb-switch)"),
-        _ => "unknown (g3kb-switch not available)".to_string(),
+        _ => "неизвестна (g3kb-switch недоступен)".to_string(),
     }
 }
 
@@ -167,7 +167,7 @@ impl StatusTab {
     pub fn new(state: &GuiState, window: &gtk::Window) -> Self {
         let (root, content) = ui::page();
 
-        content.append(&ui::section("Daemon"));
+        content.append(&ui::section("Служба"));
         let daemon = value_label();
         content.append(&daemon);
         let layout = value_label();
@@ -179,12 +179,12 @@ impl StatusTab {
 
         let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         buttons.set_margin_top(6);
-        let refresh = gtk::Button::with_label("Refresh");
-        let restart = gtk::Button::with_label("Restart daemon");
+        let refresh = gtk::Button::with_label("Обновить");
+        let restart = gtk::Button::with_label("Перезапустить службу");
         restart.add_css_class("suggested-action");
-        let install = gtk::Button::with_label("Install service");
-        let report = gtk::Button::with_label("Report a problem…");
-        let reset = gtk::Button::with_label("Reset statistics");
+        let install = gtk::Button::with_label("Установить службу");
+        let report = gtk::Button::with_label("Сообщить о проблеме…");
+        let reset = gtk::Button::with_label("Сбросить статистику");
         reset.add_css_class("destructive-action");
         buttons.append(&refresh);
         buttons.append(&restart);
@@ -198,7 +198,7 @@ impl StatusTab {
              it at login and starts it (stop a manually started daemon first).",
         ));
 
-        content.append(&ui::section("Statistics"));
+        content.append(&ui::section("Статистика"));
         let counters_grid = ui::form();
         let mut counters = Vec::with_capacity(COUNTERS.len());
         for (line, caption) in COUNTERS.iter().enumerate() {
@@ -210,7 +210,7 @@ impl StatusTab {
         }
         content.append(&counters_grid);
 
-        content.append(&ui::section("Files"));
+        content.append(&ui::section("Файлы"));
         let paths = value_label();
         paths.set_opacity(0.75);
         content.append(&paths);
@@ -278,7 +278,7 @@ impl StatusTab {
 
     fn set_paths(&self, state: &GuiState) {
         self.paths.set_text(&format!(
-            "Config:     {}\nSnippets:   {}\nExceptions: {}\nWords:      {}\nStats:      {}",
+            "Настройки: {}\nСниппеты: {}\nИсключения: {}\nСлова: {}\nСтатистика: {}",
             state.config_path.display(),
             state.snippets_path.display(),
             state.exceptions_path.display(),
@@ -289,9 +289,9 @@ impl StatusTab {
 
     fn refresh(&self) {
         self.daemon
-            .set_text(&format!("State:   {}", daemon_state()));
+            .set_text(&format!("Состояние: {}", daemon_state()));
         self.layout
-            .set_text(&format!("Layout:  {}", current_layout()));
+            .set_text(&format!("Раскладка: {}", current_layout()));
 
         let stats = Stats::load(&self.stats_path);
         let days = if stats.first_seen() > 0.0 {
@@ -310,7 +310,7 @@ impl StatusTab {
             stats.snippet_expansions().to_string(),
             stats.undos().to_string(),
             stats.chars_retyped().to_string(),
-            format!("{days:.1} days"),
+            format!("Дней: {days:.1}"),
         ];
         for (label, value) in self.counters.iter().zip(values) {
             label.set_text(&value);
@@ -320,17 +320,14 @@ impl StatusTab {
     fn restart_daemon(&self) {
         if !unit_installed() {
             self.message.set_text(&format!(
-                "{UNIT_NAME} is not installed yet — click “Install service” first, or run:\n\
-                 cp systemd/{UNIT_NAME} ~/.config/systemd/user/ && systemctl --user enable --now {UNIT_NAME}"
+                "Служба {UNIT_NAME} ещё не установлена. Нажмите «Установить службу»."
             ));
             return;
         }
         if let Some(bin) = unit_exec_binary() {
             if !bin.is_file() {
                 self.message.set_text(&format!(
-                    "The service points at {}, which does not exist (systemd exits 203/EXEC).\n\
-                     Click “Install service” to rewrite the unit for the binary next to this GUI, \
-                     or install `ps` at that path.",
+                    "Не найден исполняемый файл службы: {} (ошибка systemd 203/EXEC). Нажмите «Установить службу», чтобы обновить путь.",
                     bin.display()
                 ));
                 return;
@@ -342,7 +339,7 @@ impl StatusTab {
         {
             Ok(out) if out.status.success() => {
                 self.message
-                    .set_text("Daemon restart requested — checking whether it stayed up…");
+                    .set_text("Запрошен перезапуск. Проверяем состояние службы…");
                 let tab = self.clone_refs();
                 gtk::glib::timeout_add_local_once(Duration::from_millis(1200), move || {
                     tab.verify_started();
@@ -350,14 +347,12 @@ impl StatusTab {
             }
             Ok(out) => {
                 let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-                self.message.set_text(&format!(
-                    "Could not restart {UNIT_NAME}: {stderr}\n\
-                     Start the daemon manually with `ps daemon` to see its output."
-                ));
+                self.message
+                    .set_text(&format!("Не удалось перезапустить {UNIT_NAME}: {stderr}"));
             }
             Err(err) => self
                 .message
-                .set_text(&format!("systemctl is unavailable: {err}")),
+                .set_text(&format!("Не удалось запустить systemctl: {err}")),
         }
     }
 
@@ -367,7 +362,7 @@ impl StatusTab {
         self.refresh();
         let state = output("systemctl", &["--user", "is-active", UNIT_NAME]).unwrap_or_default();
         if state == "active" {
-            self.message.set_text("Daemon restarted.");
+            self.message.set_text("Служба перезапущена.");
             return;
         }
         let detail = output(
@@ -387,8 +382,7 @@ impl StatusTab {
             summary.join("\n")
         };
         self.message.set_text(&format!(
-            "The service did not stay running{}:\n{summary}\n\
-             If it exited with 203/EXEC, its ExecStart binary is missing — click “Install service”.",
+            "Служба завершилась{}:\n{summary}\nПри ошибке 203/EXEC нажмите «Установить службу», чтобы обновить путь.",
             if state.is_empty() {
                 String::new()
             } else {
@@ -400,13 +394,11 @@ impl StatusTab {
     fn confirm_install_service(&self) {
         let dialog = gtk::AlertDialog::builder()
             .modal(true)
-            .message("Install the systemd user service?")
+            .message("Установить пользовательскую службу systemd?")
             .detail(
-                "This writes ~/.config/systemd/user/power_switcher.service, enables it at login \
-                 and starts the daemon now. Stop any daemon started manually first — two \
-                 instances cannot grab the same keyboard.",
+                "Будет создана пользовательская служба power_switcher.service. Она запустится сразу и будет запускаться при входе. Если служба запущена вручную, сначала остановите её.",
             )
-            .buttons(["Cancel", "Install and start"])
+            .buttons(["Отмена", "Установить и запустить"])
             .cancel_button(0)
             .default_button(0)
             .build();
@@ -425,15 +417,12 @@ impl StatusTab {
     fn install_service(&self) {
         let Some(config_home) = config_home() else {
             self.message
-                .set_text("Cannot locate the config directory (HOME is unset).");
+                .set_text("Не удалось найти каталог настроек: переменная HOME не задана.");
             return;
         };
         let Some((exec, _)) = ps_binary() else {
             self.message.set_text(
-                "Cannot find the `power-switcher` binary next to power-switcher-gui, in \
-                 ~/.local/bin, or in /usr/bin.\n\
-                 Install the package or build it with \
-                 `cargo build --release -p ps-daemon -p ps-gui` and try again.",
+                "Не найден исполняемый файл power-switcher. Установите пакет или соберите программу командой cargo build --release -p ps-daemon -p ps-gui.",
             );
             return;
         };
@@ -445,8 +434,10 @@ impl StatusTab {
         );
 
         if let Err(err) = fs::create_dir_all(&unit_dir).and_then(|_| fs::write(&unit_path, unit)) {
-            self.message
-                .set_text(&format!("Could not write {}: {err}", unit_path.display()));
+            self.message.set_text(&format!(
+                "Не удалось записать {}: {err}",
+                unit_path.display()
+            ));
             return;
         }
 
@@ -466,21 +457,21 @@ impl StatusTab {
                 Ok(out) => {
                     let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
                     self.message.set_text(&format!(
-                        "Installed {} but `{what}` failed: {stderr}",
+                        "Установлена служба {}, но команда `{what}` не выполнена: {stderr}",
                         unit_path.display()
                     ));
                     return;
                 }
                 Err(err) => {
                     self.message
-                        .set_text(&format!("systemctl is unavailable: {err}"));
+                        .set_text(&format!("Не удалось запустить systemctl: {err}"));
                     return;
                 }
             }
         }
 
         self.message.set_text(&format!(
-            "Service installed at {} — checking whether the daemon started…",
+            "Служба установлена в {}. Проверяем запуск…",
             unit_path.display()
         ));
         let tab = self.clone_refs();
@@ -492,9 +483,9 @@ impl StatusTab {
     fn confirm_reset(&self) {
         let dialog = gtk::AlertDialog::builder()
             .modal(true)
-            .message("Reset statistics?")
-            .detail("Conversion counters, snippet expansions, undos and retyped characters will be set back to zero. This cannot be undone. Restart the daemon afterwards so its in-memory counters do not overwrite the reset.")
-            .buttons(["Cancel", "Reset"])
+            .message("Сбросить статистику?")
+            .detail("Счётчики исправлений, сниппетов, отмен и перенабранных символов будут обнулены. После сброса перезапустите службу.")
+            .buttons(["Отмена", "Сбросить"])
             .cancel_button(0)
             .default_button(0)
             .build();
@@ -507,7 +498,7 @@ impl StatusTab {
                     let mut stats = Stats::load(&tab.stats_path);
                     stats.reset();
                     tab.message.set_text(
-                        "Statistics reset — restart the daemon so it does not overwrite them.",
+                        "Статистика сброшена. Перезапустите службу, чтобы она не перезаписала данные.",
                     );
                     tab.refresh();
                 }

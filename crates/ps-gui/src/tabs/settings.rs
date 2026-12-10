@@ -57,16 +57,18 @@ fn refresh_autostart(button: &gtk::Button, status: &gtk::Label) {
     let state = service_state();
     let enabled = matches!(state.as_str(), "enabled" | "enabled-runtime");
     button.set_label(if enabled {
-        "Disable autostart"
+        "Отключить автозапуск"
     } else {
-        "Enable autostart"
+        "Включить автозапуск"
     });
     button.set_sensitive(state != "not-found");
     let text = match state.as_str() {
-        "enabled" | "enabled-runtime" => "Enabled — starts with your login.".to_string(),
-        "disabled" => "Disabled — does not start with your login.".to_string(),
-        "not-found" => "Not installed — use Status → Install service.".to_string(),
-        other => format!("State: {other}"),
+        "enabled" | "enabled-runtime" => "Автозапуск при входе включён.".to_string(),
+        "disabled" => "Автозапуск при входе отключён.".to_string(),
+        "not-found" => {
+            "Служба не установлена. Откройте «Состояние» → «Установить службу».".to_string()
+        }
+        other => format!("Состояние: {other}"),
     };
     status.set_text(&text);
 }
@@ -126,7 +128,7 @@ impl SettingsTab {
         let (root, content) = ui::page();
 
         // ── Layouts ─────────────────────────────────────────────────────
-        content.append(&ui::section("Layouts"));
+        content.append(&ui::section("Раскладки"));
         let grid = ui::form();
         let layouts = gtk::Entry::builder()
             .text(config.layouts.join(", "))
@@ -137,27 +139,27 @@ impl SettingsTab {
             .text(&config.default_layout)
             .width_chars(12)
             .build();
-        ui::row(&grid, 0, "Layouts (comma-separated)", &layouts);
-        ui::row(&grid, 1, "Default layout", &default_layout);
+        ui::row(&grid, 0, "Раскладки через запятую", &layouts);
+        ui::row(&grid, 1, "Раскладка по умолчанию", &default_layout);
         content.append(&grid);
         content.append(&ui::hint(
-            "Every layout needs an n-gram profile. Supported: en, ru, ua, de, fr, es, it, pl.",
+            "Для каждой раскладки нужен языковой профиль. Доступны en, ru, ua, de, fr, es, it, pl.",
         ));
 
         // ── Detection ───────────────────────────────────────────────────
-        content.append(&ui::section("Detection"));
+        content.append(&ui::section("Распознавание"));
         let grid = ui::form();
         let threshold = spin(0.5, 10.0, 0.1, 1, config.threshold);
         let min_word_len = spin(1.0, 20.0, 1.0, 0, config.min_word_len as f64);
         let auto_detect = switch(config.auto_detect);
         let developer_mode = switch(config.developer_mode);
-        ui::row(&grid, 0, "Threshold", &threshold);
-        ui::row(&grid, 1, "Minimum word length", &min_word_len);
-        ui::row(&grid, 2, "Auto-detect", &auto_detect);
+        ui::row(&grid, 0, "Порог распознавания", &threshold);
+        ui::row(&grid, 1, "Минимальная длина слова", &min_word_len);
+        ui::row(&grid, 2, "Автоопределение раскладки", &auto_detect);
         ui::row(
             &grid,
             3,
-            "Developer mode (never auto-convert)",
+            "Режим разработчика (без автоисправления раскладки)",
             &developer_mode,
         );
         content.append(&grid);
@@ -167,7 +169,7 @@ impl SettingsTab {
         ));
 
         // ── Triggers ────────────────────────────────────────────────────
-        content.append(&ui::section("Triggers"));
+        content.append(&ui::section("Клавиши проверки"));
         let grid = ui::form();
         let trigger_space = switch(config.trigger_space);
         let trigger_enter = switch(config.trigger_enter);
@@ -176,22 +178,27 @@ impl SettingsTab {
         let snippet_space = switch(config.snippet_expand_space);
         let snippet_enter = switch(config.snippet_expand_enter);
         let snippet_tab = switch(config.snippet_expand_tab);
-        ui::row(&grid, 0, "Space checks the word", &trigger_space);
-        ui::row(&grid, 1, "Enter checks the word", &trigger_enter);
-        ui::row(&grid, 2, "Tab checks the word", &trigger_tab);
+        ui::row(&grid, 0, "Проверять слово по пробелу", &trigger_space);
+        ui::row(&grid, 1, "Проверять слово по Enter", &trigger_enter);
+        ui::row(&grid, 2, "Проверять слово по Tab", &trigger_tab);
         ui::row(
             &grid,
             3,
-            "Punctuation checks the word",
+            "Проверять слово по знакам препинания",
             &trigger_punctuation,
         );
-        ui::row(&grid, 4, "Space expands snippets", &snippet_space);
-        ui::row(&grid, 5, "Enter expands snippets", &snippet_enter);
-        ui::row(&grid, 6, "Tab expands snippets", &snippet_tab);
+        ui::row(
+            &grid,
+            4,
+            "Разворачивать сниппеты по пробелу",
+            &snippet_space,
+        );
+        ui::row(&grid, 5, "Разворачивать сниппеты по Enter", &snippet_enter);
+        ui::row(&grid, 6, "Разворачивать сниппеты по Tab", &snippet_tab);
         content.append(&grid);
 
         // ── Behaviour ───────────────────────────────────────────────────
-        content.append(&ui::section("Behaviour"));
+        content.append(&ui::section("Поведение"));
         let grid = ui::form();
         let arrows_cancel = switch(config.arrows_cancel);
         let live_fix_enabled = switch(config.live_fix_enabled);
@@ -202,54 +209,64 @@ impl SettingsTab {
         let self_learning = switch(config.self_learning);
         let sound_enabled = switch(config.sound_enabled);
         let no_correct_after_switch = spin(0.0, 10.0, 0.1, 1, config.no_correct_after_switch);
-        ui::row(&grid, 0, "Arrow keys cancel detection", &arrows_cancel);
-        ui::row(&grid, 1, "Live (mid-word) fix", &live_fix_enabled);
-        ui::row(&grid, 2, "Autocorrect misspelled words", &spell_check);
-        ui::row(&grid, 3, "L+R Shift pauses auto-detect", &lr_shift_pause);
+        ui::row(&grid, 0, "Стрелки отменяют распознавание", &arrows_cancel);
+        ui::row(
+            &grid,
+            1,
+            "Исправлять слово во время набора",
+            &live_fix_enabled,
+        );
+        ui::row(&grid, 2, "Автоматически исправлять опечатки", &spell_check);
+        ui::row(
+            &grid,
+            3,
+            "Оба Shift приостанавливают автоопределение",
+            &lr_shift_pause,
+        );
         ui::row(
             &grid,
             4,
-            "Lone Shift tap switches layout (legacy)",
+            "Одиночное нажатие Shift меняет раскладку (устаревший режим)",
             &shift_tap_switch_layout,
         );
         ui::row(
             &grid,
             5,
-            "Hotkey converts only the last word",
+            "Горячая клавиша исправляет только последнее слово",
             &manual_only_last_word,
         );
         ui::row(
             &grid,
             6,
-            "Learn words from usage (undo + repeats)",
+            "Запоминать слова после отмены и повторного ввода",
             &self_learning,
         );
-        ui::row(&grid, 7, "Sound feedback", &sound_enabled);
+        ui::row(&grid, 7, "Звуковое сопровождение", &sound_enabled);
         ui::row(
             &grid,
             8,
-            "Ignore auto-detect after a layout switch (s)",
+            "Пауза автоопределения после смены раскладки (с)",
             &no_correct_after_switch,
         );
         content.append(&grid);
         content.append(&ui::hint(
-            "Autocorrect only applies to unknown words with one plausible common replacement; words in the Words tab are never touched. Unknown words used three times are learned automatically.",
+            "Автоисправление заменяет незнакомое слово, если находит один правдоподобный вариант. Слова из вкладки «Слова» защищены. Незнакомые слова запоминаются после трёх употреблений.",
         ));
         content.append(&ui::hint(
-            "Leave the lone-Shift gesture off: your desktop already switches layouts with Super+Space.",
+            "Если среда уже переключает раскладку по Super+Space, оставьте одиночный Shift выключенным.",
         ));
 
         // ── Undo ────────────────────────────────────────────────────────
-        content.append(&ui::section("Undo"));
+        content.append(&ui::section("Отмена"));
         let grid = ui::form();
         let undo_words = spin(0.0, 50.0, 1.0, 0, config.undo_words as f64);
         let undo_seconds = spin(0.0, 60.0, 0.5, 1, config.undo_seconds);
-        ui::row(&grid, 0, "Undo words (0 = single word)", &undo_words);
-        ui::row(&grid, 1, "Undo window (seconds)", &undo_seconds);
+        ui::row(&grid, 0, "Слов для отмены (0 — одно слово)", &undo_words);
+        ui::row(&grid, 1, "Время на отмену (с)", &undo_seconds);
         content.append(&grid);
 
         // ── Hotkeys ─────────────────────────────────────────────────────
-        content.append(&ui::section("Hotkeys"));
+        content.append(&ui::section("Горячие клавиши"));
         let grid = ui::form();
         let hotkey_convert = gtk::Entry::builder()
             .text(&config.hotkey_convert)
@@ -259,23 +276,23 @@ impl SettingsTab {
             .text(&config.hotkey_selection)
             .width_chars(20)
             .build();
-        ui::row(&grid, 0, "Manual convert", &hotkey_convert);
-        ui::row(&grid, 1, "Convert selection", &hotkey_selection);
+        ui::row(&grid, 0, "Исправить раскладку вручную", &hotkey_convert);
+        ui::row(
+            &grid,
+            1,
+            "Исправить раскладку выделенного текста",
+            &hotkey_selection,
+        );
         content.append(&grid);
         content.append(&ui::hint(
-            "Manual convert: `ctrl+alt+z` (default, works on laptops), `pause`/`break` \
-             (Caramba, needs a full keyboard), or `off`. Double-tap Shift always works too. \
-             `alt+shift` converts the selection — that needs clipboard access and is not \
-             available on Wayland yet.",
+            "Для исправления вручную используйте ctrl+alt+z, pause, break или двойное нажатие Shift. Значение off отключает назначаемую комбинацию. Исправление выделения через alt+shift пока недоступно в Wayland.",
         ));
         content.append(&ui::hint(
-            "Saving rewrites config.toml (comments are not preserved). Restart the daemon from \
-             the Status tab to apply changes; changing the layout list rebuilds the detector on \
-             restart.",
+            "При сохранении config.toml комментарии удаляются. Перезапустите службу на вкладке «Состояние». Если список раскладок изменился, при перезапуске обновятся языковые профили.",
         ));
 
         // ── System ──────────────────────────────────────────────────────
-        content.append(&ui::section("System"));
+        content.append(&ui::section("Система"));
         let autostart_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let autostart = gtk::Button::new();
         let autostart_status = gtk::Label::new(None);
@@ -291,22 +308,20 @@ impl SettingsTab {
             let status = autostart_status.clone();
             autostart.connect_clicked(move |_| match toggle_autostart() {
                 Ok(()) => refresh_autostart(&button, &status),
-                Err(err) => status.set_text(&format!("Failed: {err}")),
+                Err(err) => status.set_text(&format!("Ошибка: {err}")),
             });
         }
         content.append(&ui::hint(
-            "Autostart is the systemd user unit power_switcher.service. Enabling starts the \
-             daemon now; disabling leaves the running daemon alone (tray → Exit stops it).",
+            "Автозапуск управляется пользовательской службой power_switcher.service. Включение сразу запускает службу. После отключения автозапуска службу можно остановить через меню в трее.",
         ));
 
-        content.append(&ui::section("Diagnostics"));
+        content.append(&ui::section("Диагностика"));
         let debug_grid = ui::form();
         let debug_log = switch(config.debug_log);
-        ui::row(&debug_grid, 0, "Debug logging", &debug_log);
+        ui::row(&debug_grid, 0, "Отладочный журнал", &debug_log);
         content.append(&debug_grid);
         content.append(&ui::hint(
-            "Writes debug-level events to the journal. Enable it, restart the daemon, reproduce \
-             the problem, then use Status → Report a problem. Logs never contain typed words.",
+            "Включите отладочный журнал, перезапустите службу и воспроизведите проблему. Затем откройте «Состояние» → «Сообщить о проблеме». Набранные слова в журнал не записываются.",
         ));
 
         Self {
@@ -346,11 +361,11 @@ impl SettingsTab {
         let layouts = parse_layouts(&self.layouts.text())?;
         let default_layout = self.default_layout.text().trim().to_lowercase();
         if default_layout.is_empty() {
-            return Err("The default layout must not be empty.".to_string());
+            return Err("Укажите раскладку по умолчанию.".to_string());
         }
         if !layouts.contains(&default_layout) {
             return Err(format!(
-                "The default layout \"{default_layout}\" is not in the layout list ({}).",
+                "Раскладка по умолчанию «{default_layout}» отсутствует в списке ({}).",
                 layouts.join(", ")
             ));
         }

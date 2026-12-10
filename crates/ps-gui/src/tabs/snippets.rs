@@ -44,19 +44,19 @@ impl SnippetsTab {
             .placeholder_text("user@example.com")
             .hexpand(true)
             .build();
-        let add = gtk::Button::with_label("Add");
+        let add = gtk::Button::with_label("Добавить");
         add.add_css_class("suggested-action");
         let add_row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         add_row.set_halign(gtk::Align::Start);
         add_row.append(&add);
-        ui::row(&form, 0, "Abbreviation", &trigger);
-        ui::row(&form, 1, "Expands to", &expansion);
+        ui::row(&form, 0, "Сокращение", &trigger);
+        ui::row(&form, 1, "Подстановка", &expansion);
         ui::row_full(&form, 2, &add_row);
         root.append(&form);
 
         let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let remove = gtk::Button::with_label("Remove selected");
-        let refresh = gtk::Button::with_label("Refresh");
+        let remove = gtk::Button::with_label("Удалить выбранное");
+        let refresh = gtk::Button::with_label("Обновить");
         let count = gtk::Label::new(None);
         count.set_opacity(0.6);
         toolbar.append(&remove);
@@ -137,7 +137,7 @@ impl SnippetsTab {
         let expansion = self.expansion.text().to_string();
         if trigger.is_empty() || expansion.is_empty() {
             self.message
-                .set_text("Both an abbreviation and an expansion are required.");
+                .set_text("Введите сокращение и текст подстановки.");
             return;
         }
         // The RefMut from `borrow_mut()` must be dropped before `refresh()`
@@ -153,13 +153,15 @@ impl SnippetsTab {
                 self.trigger.grab_focus();
                 self.refresh();
             }
-            Err(err) => self.message.set_text(&format!("Could not save: {err}")),
+            Err(err) => self
+                .message
+                .set_text(&format!("Не удалось сохранить: {err}")),
         }
     }
 
     fn remove_selected(&self) {
         let Some(row) = self.list.selected_row() else {
-            self.message.set_text("Select a snippet to remove.");
+            self.message.set_text("Выберите сниппет для удаления.");
             return;
         };
         let index = row.index();
@@ -176,7 +178,9 @@ impl SnippetsTab {
                 self.message.set_text("");
                 self.refresh();
             }
-            Err(err) => self.message.set_text(&format!("Could not save: {err}")),
+            Err(err) => self
+                .message
+                .set_text(&format!("Не удалось сохранить: {err}")),
         }
     }
 
@@ -185,10 +189,10 @@ impl SnippetsTab {
             self.list.remove(&row);
         }
         let store = self.store.borrow();
-        self.count.set_text(&format!("{} snippet(s)", store.len()));
+        self.count.set_text(&format!("Сниппетов: {}", store.len()));
         if store.is_empty() {
             self.list.append(&ui::placeholder(
-                "No snippets yet — add one above, e.g. !ee → user@example.com",
+                "Сниппетов пока нет. Пример: !ee → user@example.com",
             ));
             return;
         }

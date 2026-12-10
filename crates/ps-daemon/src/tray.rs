@@ -42,20 +42,20 @@ impl ksni::Tray for PowerSwitcherTray {
         use ksni::menu::StandardItem;
         vec![
             StandardItem {
-                label: "Settings".into(),
+                label: "Настройки".into(),
                 activate: Box::new(|_| open_settings()),
                 ..Default::default()
             }
             .into(),
             StandardItem {
-                label: "Restart daemon".into(),
+                label: "Перезапустить службу".into(),
                 activate: Box::new(|_| restart_daemon()),
                 ..Default::default()
             }
             .into(),
             ksni::MenuItem::Separator,
             StandardItem {
-                label: "Exit".into(),
+                label: "Выход".into(),
                 icon_name: "application-exit".into(),
                 activate: Box::new(|tray: &mut Self| exit_app(&tray.stop)),
                 ..Default::default()
@@ -137,6 +137,6 @@ mod tests {
             _ => None,
         })
         .collect();
-        assert_eq!(labels, ["Settings", "Restart daemon", "Exit"]);
+        assert_eq!(labels, ["Настройки", "Перезапустить службу", "Выход"]);
     }
 }

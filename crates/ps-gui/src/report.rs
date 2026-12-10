@@ -25,39 +25,39 @@ pub struct Category {
 
 pub const CATEGORIES: &[Category] = &[
     Category {
-        label: "Nothing is converted",
+        label: "Раскладка не исправляется",
         anchor: Some("nothing-is-converted"),
-        hint: "Usually the service, the keyboard permissions or a per-app mode.",
+        hint: "Проверьте службу, права доступа к клавиатуре и режим приложения.",
     },
     Category {
-        label: "Wrong word converted / text turns to garbage",
+        label: "Слово исправлено неверно или текст стал нечитаемым",
         anchor: Some("wrong-conversion"),
-        hint: "Usually the detection threshold, learned words or an app exception.",
+        hint: "Проверьте порог распознавания, запомненные слова и исключения приложений.",
     },
     Category {
-        label: "Keyboard input stops or keys get stuck",
+        label: "Клавиатура перестаёт отвечать или клавиши залипают",
         anchor: Some("keyboard-stops-responding"),
-        hint: "Usually the daemon crashed or lost its virtual keyboard.",
+        hint: "Возможно, служба завершилась или потеряла доступ к виртуальной клавиатуре.",
     },
     Category {
-        label: "Tray icon is missing",
+        label: "Нет значка в трее",
         anchor: Some("missing-tray-icon"),
-        hint: "GNOME needs the AppIndicator extension to show tray items.",
+        hint: "В GNOME для значка в трее нужно расширение AppIndicator.",
     },
     Category {
-        label: "Settings window does not open",
+        label: "Окно настроек не открывается",
         anchor: Some("settings-window-problems"),
-        hint: "Usually a missing `power-switcher-gui` binary or GTK 4.10+.",
+        hint: "Проверьте наличие power-switcher-gui и GTK 4.10 или новее.",
     },
     Category {
-        label: "Daemon crashes or will not start",
+        label: "Служба аварийно завершается или не запускается",
         anchor: None,
-        hint: "There is no setting that fixes a crash — send the report.",
+        hint: "Отправьте отчёт об аварийном завершении.",
     },
     Category {
-        label: "Something else",
+        label: "Другая проблема",
         anchor: None,
-        hint: "Describe what you expected and what happened instead.",
+        hint: "Опишите ожидаемое и фактическое поведение.",
     },
 ];
 
@@ -67,7 +67,7 @@ pub fn dialog(parent: &gtk::Window, config: &Config, config_path: &Path) {
     let report = build_report(config, config_path);
 
     let window = gtk::Window::builder()
-        .title("Report a problem")
+        .title("Сообщить о проблеме")
         .transient_for(parent)
         .modal(true)
         .default_width(760)
@@ -119,11 +119,11 @@ pub fn dialog(parent: &gtk::Window, config: &Config, config_path: &Path) {
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     buttons.set_margin_top(6);
-    let faq = gtk::Button::with_label("Open FAQ");
-    let copy = gtk::Button::with_label("Copy report");
-    let issue = gtk::Button::with_label("Copy report and open GitHub issue");
+    let faq = gtk::Button::with_label("Открыть справку");
+    let copy = gtk::Button::with_label("Копировать отчёт");
+    let issue = gtk::Button::with_label("Копировать отчёт и открыть GitHub");
     issue.add_css_class("suggested-action");
-    let close = gtk::Button::with_label("Close");
+    let close = gtk::Button::with_label("Закрыть");
     buttons.append(&faq);
     buttons.append(&copy);
     buttons.append(&issue);
@@ -171,9 +171,9 @@ pub fn dialog(parent: &gtk::Window, config: &Config, config_path: &Path) {
         let message = message.clone();
         copy.connect_clicked(move |_| {
             if copy_report(&report) {
-                message.set_text("Report copied — paste it anywhere you like.");
+                message.set_text("Отчёт скопирован.");
             } else {
-                message.set_text("No clipboard available; select the text above and copy it.");
+                message.set_text("Буфер обмена недоступен. Выделите и скопируйте текст выше.");
             }
         });
     }
@@ -186,9 +186,7 @@ pub fn dialog(parent: &gtk::Window, config: &Config, config_path: &Path) {
             let title = format!("[{}] ", category.label);
             let uri = format!("{ISSUE_URL}&title={}", url_encode(title.trim()));
             if copied {
-                message.set_text(
-                    "Report copied. Paste it into the “Diagnostics” field of the issue form.",
-                );
+                message.set_text("Отчёт скопирован. Вставьте его в поле Diagnostics на GitHub.");
             }
             open_uri(&uri, &message);
         });
@@ -214,7 +212,7 @@ fn open_uri(uri: &str, message: &gtk::Label) {
     if let Err(err) =
         gtk::gio::AppInfo::launch_default_for_uri(uri, None::<&gtk::gio::AppLaunchContext>)
     {
-        message.set_text(&format!("{err}\nOpen this link manually:\n{uri}"));
+        message.set_text(&format!("{err}\nОткройте ссылку вручную:\n{uri}"));
     }
 }
 

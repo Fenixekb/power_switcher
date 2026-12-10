@@ -46,19 +46,19 @@ fn build_ui(app: &Application) {
     let status = tabs::status::StatusTab::new(&state, window.upcast_ref());
 
     let notebook = Notebook::new();
-    notebook.append_page(&settings.root, Some(&page_label("Settings")));
-    notebook.append_page(&snippets.root, Some(&page_label("Snippets")));
-    notebook.append_page(&exceptions.root, Some(&page_label("Applications")));
-    notebook.append_page(&words.root, Some(&page_label("Words")));
-    notebook.append_page(&status.root, Some(&page_label("Status")));
+    notebook.append_page(&settings.root, Some(&page_label("Настройки")));
+    notebook.append_page(&snippets.root, Some(&page_label("Сниппеты")));
+    notebook.append_page(&exceptions.root, Some(&page_label("Приложения")));
+    notebook.append_page(&words.root, Some(&page_label("Слова")));
+    notebook.append_page(&status.root, Some(&page_label("Состояние")));
     window.set_child(Some(&notebook));
 
     let feedback = gtk::Label::new(None);
     feedback.set_opacity(0.7);
-    let save = gtk::Button::with_label("Save");
+    let save = gtk::Button::with_label("Сохранить");
     save.add_css_class("suggested-action");
     save.set_tooltip_text(Some(
-        "Write config.toml. Snippets, applications and words are saved immediately.",
+        "Записать config.toml. Сниппеты, исключения для приложений и слова сохраняются сразу.",
     ));
 
     let header = HeaderBar::new();
@@ -76,16 +76,16 @@ fn build_ui(app: &Application) {
         save.connect_clicked(move |_| {
             let mut config = state.config.clone();
             if let Err(err) = settings.apply(&mut config) {
-                show_error(&window, "Check the settings", &err);
+                show_error(&window, "Проверьте настройки", &err);
                 return;
             }
             match state.save_config(&config) {
                 Ok(()) => {
-                    feedback.set_text("Saved — restart the daemon to apply");
+                    feedback.set_text("Сохранено. Перезапустите службу, чтобы применить изменения");
                     let clear = feedback.clone();
                     glib::timeout_add_seconds_local_once(4, move || clear.set_text(""));
                 }
-                Err(err) => show_error(&window, "Could not save config.toml", &err),
+                Err(err) => show_error(&window, "Не удалось сохранить config.toml", &err),
             }
         });
     }
@@ -132,7 +132,7 @@ fn error_window(app: &Application, message: &str) {
     content.set_margin_end(24);
 
     let title = gtk::Label::new(None);
-    title.set_markup("<b>PowerSwitcher could not start</b>");
+    title.set_markup("<b>Не удалось запустить PowerSwitcher</b>");
     title.set_halign(gtk::Align::Start);
     let detail = gtk::Label::new(Some(message));
     detail.set_wrap(true);

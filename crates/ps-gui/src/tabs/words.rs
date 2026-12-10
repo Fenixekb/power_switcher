@@ -47,23 +47,23 @@ impl WordsTab {
 
         let form = ui::form();
         let word = gtk::Entry::builder()
-            .placeholder_text("word")
+            .placeholder_text("слово")
             .hexpand(true)
             .build();
-        let kind = gtk::DropDown::from_strings(&["exception", "learned"]);
-        let add = gtk::Button::with_label("Add");
+        let kind = gtk::DropDown::from_strings(&["Исключение", "Запомненное"]);
+        let add = gtk::Button::with_label("Добавить");
         add.add_css_class("suggested-action");
         let add_row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         add_row.set_halign(gtk::Align::Start);
         add_row.append(&add);
-        ui::row(&form, 0, "Word", &word);
-        ui::row(&form, 1, "Kind", &kind);
+        ui::row(&form, 0, "Слово", &word);
+        ui::row(&form, 1, "Тип", &kind);
         ui::row_full(&form, 2, &add_row);
         root.append(&form);
 
         let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let remove = gtk::Button::with_label("Remove selected");
-        let refresh = gtk::Button::with_label("Refresh");
+        let remove = gtk::Button::with_label("Удалить выбранное");
+        let refresh = gtk::Button::with_label("Обновить");
         toolbar.append(&remove);
         toolbar.append(&refresh);
         root.append(&toolbar);
@@ -85,9 +85,7 @@ impl WordsTab {
         message.set_opacity(0.85);
         root.append(&message);
         root.append(&ui::hint(
-            "Words in this list are never auto-converted. \"learned\" words are added \
-             automatically when you undo a conversion (double-tap Shift); \"exception\" words \
-             are added by hand. Saved immediately — the daemon picks changes up on restart.",
+            "Слова из списка защищены от автоисправления. PowerSwitcher запоминает слова после отмены исправления или повторного употребления.",
         ));
 
         let tab = Self {
@@ -131,7 +129,7 @@ impl WordsTab {
         let word = self.word.text().trim().to_lowercase();
         if word.chars().count() < 2 {
             self.message
-                .set_text("A word must contain at least two characters.");
+                .set_text("Слово должно содержать не менее двух символов.");
             return;
         }
         let learned = self.kind.selected() == 1;
@@ -145,7 +143,7 @@ impl WordsTab {
         };
         if !changed {
             self.message
-                .set_text(&format!("\"{word}\" is already in the list."));
+                .set_text(&format!("Слово «{word}» уже в списке."));
             return;
         }
         self.message.set_text("");
@@ -155,7 +153,7 @@ impl WordsTab {
 
     fn remove_selected(&self) {
         let Some(row) = self.list.selected_row() else {
-            self.message.set_text("Select a word to remove.");
+            self.message.set_text("Выберите слово для удаления.");
             return;
         };
         let index = row.index() as usize;
@@ -178,7 +176,7 @@ impl WordsTab {
         let rows = entries(&self.store.borrow());
         if rows.is_empty() {
             self.list.append(&ui::placeholder(
-                "No words yet — undo a conversion to teach the detector, or add one above.",
+                "Список пуст. Добавьте слово или отмените исправление, чтобы запомнить исходное слово.",
             ));
             return;
         }
@@ -186,7 +184,11 @@ impl WordsTab {
             self.list.append(&ui::list_row(&format!(
                 "<b>{}</b>   <small>{}</small>",
                 ui::esc(&word),
-                ui::esc(kind)
+                ui::esc(if kind == "learned" {
+                    "Запомненное"
+                } else {
+                    "Исключение"
+                })
             )));
         }
     }
